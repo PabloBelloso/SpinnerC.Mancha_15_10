@@ -6,6 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import com.example.ejerciciospinnercmancha.databinding.ActivityMainBinding
+import com.example.ejerciciospinnercmancha.databinding.ItemSpinnerBinding
 
 class MainActivity : AppCompatActivity() {
 
@@ -18,12 +20,26 @@ class MainActivity : AppCompatActivity() {
         R.drawable.guadalajara,
         R.drawable.toledo
     )
+
+    private lateinit var  binding: ActivityMainBinding
+
+    private lateinit var fragmentProvincia: Provincia_Spinner_Fragment // ← Crear una variable del tipo de mi fragment
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        //setContentView(R.layout.activity_main)
+        setContentView(binding.root) // para que nos funcione hay que cambiar esto
 
-        val spinner = findViewById<Spinner>(R.id.spinner_provincias)
-        val textoSeleccionado = findViewById<TextView>(R.id.textoProvincias)
+
+        // usa binding en lugar de findViewById
+        /* val spinner = findViewById<Spinner>(R.id.spinner_provincias)
+            val textoSeleccionado = findViewById<TextView>(R.id.textoProvincias)
+        */
+        val spinner = binding.spinnerProvincias
+        // val textoSeleccionado = binding.textoProvincias ESTO YA NO ME HACE FALTA
+        fragmentProvincia = Provincia_Spinner_Fragment() // inicializo la variable del tipo fragment
+
 
         val adaptador = object : ArrayAdapter<String>(this, R.layout.item_spinner, provincias) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -36,17 +52,15 @@ class MainActivity : AppCompatActivity() {
 
             private fun crearVistaPersonalizada(position: Int, parent: ViewGroup): View {
 
-                val vista = layoutInflater.inflate(R.layout.item_spinner, parent, false)
+                // Aquí se usa ViewBinding para el item también
+                val itemBinding = ItemSpinnerBinding.inflate(layoutInflater, parent, false)
 
-                // Referenciamos los elementos dentro del layout
-                val imagen = vista.findViewById<ImageView>(R.id.imgProvincia)
-                val texto = vista.findViewById<TextView>(R.id.textoProvincias)
+                // Ahora accedo directamente con itemBinding
+                itemBinding.imgProvincia.setImageResource(imagenes[position])
+                itemBinding.textoProvincias.text = provincias[position]
 
-                // aquí asocio las imagenes en cada posicion con su imagen y con su nombre
-                imagen.setImageResource(imagenes[position])
-                texto.text = provincias[position]
 
-                return vista
+                return itemBinding.root // devuelvo directamente el itemBinding con el padre
             }
         } // llave del adaptador
 
@@ -54,10 +68,18 @@ class MainActivity : AppCompatActivity() {
 
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                textoSeleccionado.text = "Provincia seleccionada: ${provincias[position]}"
+                //textoSeleccionado.text = "Provincia seleccionada: ${provincias[position]}"
+                fragmentProvincia.actualizarProvincia(imagenes[position],provincias[position])
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
+
+        // estoy implementando mi fragment creado dentro de mi actividad;
+        // como quiero mostrar la seleccion del spinner tengo que hacerlo después de configurar el mismo.
+
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_spinner,fragmentProvincia) //recuerda que el segundo parámetro es la instancia del fragment
+            .commit()
     }
 }
